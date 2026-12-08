@@ -230,6 +230,18 @@ figcaption{margin:10px 0 0;font-size:13.5px;font-weight:600;line-height:1.35;tex
 @media(hover:hover){.pair .pk:not(.on):hover{--s:1.05}}
 @media(prefers-reduced-motion:reduce){.pair .pk{animation:none;transition:none}}
 </style>
+<style id="bgm-css">
+.bgm-btn{position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:900;width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:linear-gradient(145deg,#7b5cff,#4b2fd0);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 10px 26px rgba(75,47,192,.45),0 0 0 6px rgba(124,92,255,.16);-webkit-tap-highlight-color:transparent;transition:box-shadow .3s,background .3s}
+.bgm-btn svg{width:24px;height:24px}
+.bgm-btn .w2{transition:opacity .25s}
+.bgm-btn.off{background:linear-gradient(145deg,#8f88b8,#625b8e);box-shadow:0 10px 22px rgba(60,50,110,.35)}
+.bgm-btn .slash{opacity:0;transition:opacity .2s}
+.bgm-btn.off .slash{opacity:1}.bgm-btn.off .w2{opacity:0}
+.bgm-btn.on::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(124,92,255,.5);animation:bgmring 2.4s ease-out infinite}
+@keyframes bgmring{from{transform:scale(.9);opacity:.9}to{transform:scale(1.35);opacity:0}}
+.bgm-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.bgm-btn.on::after{animation:none}}
+</style>
 </head>
 <body>
 <a class="skip" href="#hanh-trinh">Bỏ qua điều hướng</a>
@@ -419,5 +431,25 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script>(function(){var d=document.getElementById('pair');if(!d)return;var k=[].slice.call(d.querySelectorAll('.pk'));function set(a){k.forEach(function(x){var on=x===a;x.classList.toggle('on',on);x.classList.toggle('dim',!!a&&!on);x.setAttribute('aria-pressed',on?'true':'false')});}
 k.forEach(function(x){x.addEventListener('click',function(e){e.stopPropagation();set(x.classList.contains('on')?null:x)})});
 document.addEventListener('click',function(){set(null)});document.addEventListener('keydown',function(e){if(e.key==='Escape')set(null)});})();</script>
+<audio id="bgm" src="noon.mp3" loop preload="auto"></audio>
+<button type="button" class="bgm-btn" id="bgmBtn" aria-label="Tắt nhạc nền" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor"/><path class="w2" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a8 8 0 0 1 0 11"/><path class="slash" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+<script>(function(){
+var a=document.getElementById('bgm'),b=document.getElementById('bgmBtn');if(!a||!b)return;
+var KEY='kd_bgm_off',VOL=.55,want=true,playing=false,fade=null;
+try{if(localStorage.getItem(KEY)==='1')want=false}catch(e){}
+var h=new Date().getHours();var night=h>=0&&h<5; /* khung đêm 0-5h: không tự bật */
+if(night&&want)want=false;
+function ui(){var on=want&&playing;b.classList.toggle('off',!on);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');b.setAttribute('aria-label',on?'Tắt nhạc nền':'Bật nhạc nền')}
+function fadeTo(v,done){clearInterval(fade);var st=(v-a.volume)/12,n=0;fade=setInterval(function(){n++;a.volume=Math.max(0,Math.min(1,a.volume+st));if(n>=12){clearInterval(fade);a.volume=v;done&&done()}},110)}
+function start(){if(!want||playing)return;a.volume=0;var p=a.play();if(p&&p.then){p.then(function(){playing=true;fadeTo(VOL);ui();unbind()}).catch(function(){playing=false;ui()})}else{playing=true;fadeTo(VOL);ui();unbind()}}
+var evs=['pointerup','touchend','click','keydown'];function unbind(){evs.forEach(function(e){document.removeEventListener(e,gesture,true)})}
+function gesture(){start()}
+evs.forEach(function(e){document.addEventListener(e,gesture,true)});
+b.addEventListener('click',function(ev){ev.stopPropagation();
+ if(want&&playing){want=false;try{localStorage.setItem(KEY,'1')}catch(e){}fadeTo(0,function(){a.pause();playing=false;ui()});ui();b.classList.add('off')}
+ else{want=true;try{localStorage.removeItem(KEY)}catch(e){}start()}});
+document.addEventListener('visibilitychange',function(){if(document.hidden){if(playing)a.pause()}else if(want&&playing)a.play().catch(function(){})});
+ui();start();
+})();</script>
 </body>
 </html>
